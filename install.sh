@@ -3,13 +3,15 @@
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/kaiwenyao/customization_config/master/install.sh)
 #
-# 可重复执行;已有的配置会被改名备份,不会被删除。
+# 配置是复制过去的(不是软链接)。可重复执行;已有的配置会被改名备份,不会被删除。
 
 set -Eeuo pipefail
 
 readonly REPO_URL="https://github.com/kaiwenyao/customization_config.git"
 readonly REPO_DIR="${CUSTOMIZATION_CONFIG_DIR:-$HOME/customization_config}"
 readonly NVIM_CONFIG_NAME="nvim-for-macmini"
+readonly NVIM_CONFIG_DEST="$HOME/.config/nvim"
+readonly TMUX_CONFIG_DEST="$HOME/.tmux.conf"
 readonly NVIM_LAZY_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy" # lazy.nvim 存放插件的目录
 readonly TMUX_CONFIG_PATH="tmux/tmux.conf"
 
@@ -365,9 +367,17 @@ sync_repo() {
   [ -d "$REPO_DIR/$NVIM_CONFIG_NAME" ] || die "仓库里缺少 $NVIM_CONFIG_NAME/"
 }
 
+# 旧版脚本把配置软链到仓库;这种软链直接换成副本,不用备份。
 is_linked_to() {
   local src=$1 dest=$2
   [ -L "$dest" ] && [ "$(readlink "$dest")" = "$src" ]
+}
+
+# 文件或目录内容一致(目录递归比较);dest 是软链接时视为不一致。
+same_content() {
+  local src=$1 dest=$2
+  shift 2
+  [ ! -L "$dest" ] && diff -rq "$@" "$src" "$dest" >/dev/null 2>&1
 }
 
 backup_path() {
@@ -377,33 +387,38 @@ backup_path() {
   BACKUPS+=("$path$BACKUP_SUFFIX")
 }
 
-link_config() {
+copy_config() {
   local src=$1 dest=$2
-  if is_linked_to "$src" "$dest"; then
-    log "$dest 已指向仓库,跳过"
+  if same_content "$src" "$dest"; then
+    log "$dest 和仓库内容一致,跳过"
     return 0
   fi
-  backup_path "$dest"
+  if is_linked_to "$src" "$dest"; then
+    rm "$dest"
+  else
+    backup_path "$dest"
+  fi
   mkdir -p "$(dirname "$dest")"
-  ln -s "$src" "$dest"
-  log "$dest -> $src"
+  cp -R "$src" "$dest"
+  log "复制 $src -> $dest"
 }
 
 apply_configs() {
   local repo_root
   repo_root="$(cd "$REPO_DIR" && pwd)"
   local nvim_src="$repo_root/$NVIM_CONFIG_NAME"
-  local nvim_dest="$HOME/.config/nvim"
 
-  link_config "$repo_root/$TMUX_CONFIG_PATH" "$HOME/.tmux.conf"
+  copy_config "$repo_root/$TMUX_CONFIG_PATH" "$TMUX_CONFIG_DEST"
 
-  # 换掉别的 Neovim 配置时,旧插件和缓存一并备份,避免冲突。
-  if [ -e "$nvim_dest" ] && ! is_linked_to "$nvim_src" "$nvim_dest"; then
+  # 换掉别的 Neovim 配置时,旧插件和缓存一并备份,避免冲突。只是 lazy-lock.json 不同
+  # (比如本地 :Lazy update 过)时还是同一份配置,插件留着,稍后按锁文件恢复版本即可。
+  if [ -e "$NVIM_CONFIG_DEST" ] && ! is_linked_to "$nvim_src" "$NVIM_CONFIG_DEST" &&
+    ! same_content "$nvim_src" "$NVIM_CONFIG_DEST" -x lazy-lock.json; then
     backup_path "$HOME/.local/share/nvim"
     backup_path "$HOME/.local/state/nvim"
     backup_path "$HOME/.cache/nvim"
   fi
-  link_config "$nvim_src" "$nvim_dest"
+  copy_config "$nvim_src" "$NVIM_CONFIG_DEST"
 }
 
 # 打印没有检出到锁文件所记提交的插件,每行一个:"<插件名> <锁定的提交>"。
@@ -440,7 +455,7 @@ sync_plugins() {
   [ "$SHOULD_SYNC_PLUGINS" -eq 1 ] || return 0
   # 接下来会运行第三方插件代码,先清掉 sudo 凭据缓存,免得它们免密拿到 root。
   if [ "$(id -u)" -ne 0 ]; then sudo -k; fi
-  local lock_file="$REPO_DIR/$NVIM_CONFIG_NAME/lazy-lock.json"
+  local lock_file="$NVIM_CONFIG_DEST/lazy-lock.json" # nvim 读的是复制过去的这份
   local pinned_lock="$TMP_DIR/lazy-lock.json"
   if [ ! -f "$lock_file" ]; then
     warn "找不到 $lock_file,跳过无头安装插件。"
@@ -480,7 +495,7 @@ sync_plugins() {
 
 reload_tmux() {
   tmux list-sessions >/dev/null 2>&1 || return 0
-  tmux source-file "$HOME/.tmux.conf" || warn "重载 tmux 配置失败,请手动执行:tmux source-file ~/.tmux.conf"
+  tmux source-file "$TMUX_CONFIG_DEST" || warn "重载 tmux 配置失败,请手动执行:tmux source-file ~/.tmux.conf"
 }
 
 print_summary() {
@@ -500,6 +515,7 @@ print_summary() {
   - 执行 nvim。首次启动会继续安装 LSP(Mason)和语法解析器(treesitter),等它装完后重启一次。
   - 图标乱码时,在你本地的终端里装一个 Nerd Font 并启用:https://www.nerdfonts.com/
   - tmux 前缀键是 Ctrl-a;通过 SSH 复制到本地剪贴板依赖终端支持 OSC 52。
+  - 配置是复制过去的:本地改动要复制回仓库再提交;仓库更新后重新执行本脚本即可同步到本地。
 EOF
   if [ "$WITH_JAVA" -eq 0 ]; then
     echo "  - 需要 Java LSP 时,带 --with-java 重新执行本脚本。"

@@ -108,6 +108,11 @@ sudo_bash_is_rejected() {
   [ "$status" -eq 1 ] && [[ "$output" == *"不要用 sudo 运行"* ]]
 }
 
+is_copy_of() {
+  local src=$1 dest=$2
+  [ ! -L "$dest" ] && diff -r "$src" "$dest"
+}
+
 backup_count() {
   find "$HOME" -maxdepth 3 -name '*.bak.*' | wc -l | tr -d ' '
 }
@@ -120,15 +125,16 @@ run_checks() {
   done
   check "Neovim >= $NVIM_MIN_VERSION" nvim_is_new_enough
   check "Node.js >= 18" node_is_new_enough
-  check ".tmux.conf 软链到仓库" test "$(readlink "$HOME/.tmux.conf")" = "$repo/tmux/tmux.conf"
-  check ".config/nvim 软链到仓库" test "$(readlink "$HOME/.config/nvim")" = "$repo/nvim-for-macmini"
+  check ".tmux.conf 是和仓库内容一致的副本" is_copy_of "$repo/tmux/tmux.conf" "$HOME/.tmux.conf"
+  check ".config/nvim 是和仓库内容一致的副本" is_copy_of "$repo/nvim-for-macmini" "$HOME/.config/nvim"
   check "tmux 配置加载无报错" tmux_config_loads
   check "所有插件已安装且与 lazy-lock.json 一致" plugins_match_lockfile "$repo"
   plugins_match_lockfile "$repo" >/dev/null || true # 失败时打印是哪个插件
   check "nvim 无头启动正常退出" nvim --headless +qa
   check "tree-sitter CLI 可运行" tree-sitter --version
-  check "lazy-lock.json 未被改动" cmp "$SRC_MOUNT/$LOCK_FILE" "$repo/$LOCK_FILE"
-  diff "$SRC_MOUNT/$LOCK_FILE" "$repo/$LOCK_FILE" || true
+  check "仓库里的 lazy-lock.json 未被改动" cmp "$SRC_MOUNT/$LOCK_FILE" "$repo/$LOCK_FILE"
+  check "本地的 lazy-lock.json 未被改动" cmp "$SRC_MOUNT/$LOCK_FILE" "$HOME/.config/nvim/lazy-lock.json"
+  diff "$SRC_MOUNT/$LOCK_FILE" "$HOME/.config/nvim/lazy-lock.json" || true
 }
 
 run_inside() {
@@ -159,6 +165,16 @@ run_inside() {
   bash "$repo/install.sh"
   run_checks "$repo"
   check "重复执行没有产生新备份" test "$(backup_count)" -eq "$backups_after_first_run"
+
+  echo "--- 从旧版软链接迁移"
+  rm -rf "$HOME/.tmux.conf" "$HOME/.config/nvim"
+  ln -s "$repo/tmux/tmux.conf" "$HOME/.tmux.conf"
+  ln -s "$repo/nvim-for-macmini" "$HOME/.config/nvim"
+  bash "$repo/install.sh" --no-sync
+  check ".tmux.conf 软链被换成副本" is_copy_of "$repo/tmux/tmux.conf" "$HOME/.tmux.conf"
+  check ".config/nvim 软链被换成副本" is_copy_of "$repo/nvim-for-macmini" "$HOME/.config/nvim"
+  check "迁移软链没有产生新备份" test "$(backup_count)" -eq "$backups_after_first_run"
+  check "迁移软链后插件仍和锁文件一致" plugins_match_lockfile "$repo"
 
   echo "--- 未知参数应报错"
   check "未知参数以退出码 1 报错" unknown_argument_is_rejected "$repo"
