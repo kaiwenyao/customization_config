@@ -20,7 +20,7 @@ root 或带 sudo 的普通用户都可以执行(普通用户请直接执行,不�
 
 - 用 apt 安装 tmux、git、ripgrep、fd、编译器、python3-venv 等依赖
 - 把 Neovim 官方最新版装到 `/opt/nvim`(apt 里的版本低于 LazyVim 的要求),Node.js 官方二进制装到 `/opt/node`,lazygit 和 tree-sitter CLI 装到 `/usr/local/bin`
-- 把仓库克隆到 `~/customization_config`,并软链 `~/.tmux.conf` 和 `~/.config/nvim`
+- 把仓库克隆到 `~/customization_config`,并把配置复制到 `~/.tmux.conf` 和 `~/.config/nvim`(之前用软链接装过的会直接换成副本)
 - 按 `lazy-lock.json` 无头安装 Neovim 插件
 
 官方预编译的 tree-sitter CLI 要求 glibc 2.39(Ubuntu 24.04、Debian 13 及以上)。在更旧的系统上(Ubuntu 22.04、Debian 12),脚本会用临时的 Rust 工具链从源码编译它,多花几分钟,编译完工具链即删除。
@@ -57,7 +57,7 @@ git clone https://github.com/kaiwenyao/customization_config.git ~/customization_
 cd ~/customization_config
 ```
 
-下面的命令都假设当前目录是仓库根目录。配置用软链接的方式应用,这样本地改动直接落在仓库里,`git pull` 之后也立即生效。
+下面的命令都假设当前目录是仓库根目录。配置都是**复制**到本地的,不用软链接:本地文件和仓库里的只保持内容一致,两边的改动都要手动复制过去,见最后的[同步更新](#同步更新)。
 
 ## Ghostty
 
@@ -76,14 +76,6 @@ cp ghostty/config.ghostty ~/.config/ghostty/config.ghostty
 ```
 
 在 Ghostty 里按 `⌘⇧,` 重载配置。
-
-Ghostty 配置用复制而不是软链接,本地文件和仓库里的只保持内容一致。改了本地配置后,复制回仓库再提交:
-
-```bash
-cp ~/.config/ghostty/config.ghostty ghostty/config.ghostty
-```
-
-`git pull` 拿到新配置后,同样要复制到本地。
 
 ### 配置内容
 
@@ -114,7 +106,7 @@ brew install tmux
 
 ```bash
 [ -e ~/.tmux.conf ] && mv ~/.tmux.conf ~/.tmux.conf.bak
-ln -s "$PWD/tmux/tmux.conf" ~/.tmux.conf
+cp tmux/tmux.conf ~/.tmux.conf
 ```
 
 新开的 tmux 会自动加载。如果 tmux 已经在运行,执行一次:
@@ -175,7 +167,7 @@ brew install neovim git ripgrep fd lazygit
 ```bash
 [ -e ~/.config/nvim ] && mv ~/.config/nvim ~/.config/nvim.bak
 mkdir -p ~/.config
-ln -s "$PWD/nvim-for-macmini" ~/.config/nvim
+cp -R nvim-for-macmini ~/.config/nvim
 ```
 
 如果之前用过别的 Neovim 配置,建议同时清掉旧的插件和缓存,避免冲突:
@@ -208,9 +200,10 @@ mv ~/.cache/nvim ~/.cache/nvim.bak
 
 ### 更新插件
 
-在 Neovim 里执行 `:Lazy sync`,它会更新 `lazy-lock.json`。因为是软链接,改动直接出现在仓库里,提交即可:
+在 Neovim 里执行 `:Lazy sync`,它会更新本地的 `~/.config/nvim/lazy-lock.json`。复制回仓库再提交:
 
 ```bash
+cp ~/.config/nvim/lazy-lock.json nvim-for-macmini/lazy-lock.json
 git add nvim-for-macmini/lazy-lock.json
 git commit -m "chore: update lazy-lock"
 git push
@@ -222,14 +215,33 @@ git push
 
 ```bash
 [ -e ~/.vimrc ] && mv ~/.vimrc ~/.vimrc.bak
-ln -s "$PWD/config_of_vim" ~/.vimrc
+cp config_of_vim ~/.vimrc
 ```
 
 ## 同步更新
 
+配置是复制过去的,本地和仓库不会自动同步。
+
+仓库更新后,拉下来再复制到本地:
+
 ```bash
 cd ~/customization_config
 git pull
+cp ghostty/config.ghostty ~/.config/ghostty/config.ghostty
+cp tmux/tmux.conf ~/.tmux.conf
+rsync -a --delete nvim-for-macmini/ ~/.config/nvim/
 ```
 
-用软链接应用的配置在 `git pull` 后直接生效:tmux 按 `Ctrl-a` 再按 `r` 重载,Neovim 重启即可。Ghostty 需要先执行 `cp ghostty/config.ghostty ~/.config/ghostty/config.ghostty`,再按 `⌘⇧,` 重载。
+然后 Ghostty 按 `⌘⇧,` 重载,tmux 按 `Ctrl-a` 再按 `r` 重载,Neovim 重启即可。Linux 上直接重新执行一键安装脚本,它会备份和仓库不一致的本地配置再复制。
+
+改了本地配置后,复制回仓库再提交:
+
+```bash
+cd ~/customization_config
+cp ~/.config/ghostty/config.ghostty ghostty/config.ghostty
+cp ~/.tmux.conf tmux/tmux.conf
+rsync -a --delete ~/.config/nvim/ nvim-for-macmini/
+git status
+```
+
+`rsync --delete` 会让目标目录和源目录完全一致(包括删掉多出来的文件),方向别写反。
