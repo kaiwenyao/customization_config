@@ -72,10 +72,18 @@ brew install --cask ghostty
 ```bash
 mkdir -p ~/.config/ghostty
 [ -e ~/.config/ghostty/config.ghostty ] && mv ~/.config/ghostty/config.ghostty ~/.config/ghostty/config.ghostty.bak
-ln -s "$PWD/ghostty/config.ghostty" ~/.config/ghostty/config.ghostty
+cp ghostty/config.ghostty ~/.config/ghostty/config.ghostty
 ```
 
 在 Ghostty 里按 `⌘⇧,` 重载配置。
+
+Ghostty 配置用复制而不是软链接,本地文件和仓库里的只保持内容一致。改了本地配置后,复制回仓库再提交:
+
+```bash
+cp ~/.config/ghostty/config.ghostty ghostty/config.ghostty
+```
+
+`git pull` 拿到新配置后,同样要复制到本地。
 
 ### 配置内容
 
@@ -224,4 +232,4 @@ cd ~/customization_config
 git pull
 ```
 
-用软链接应用的配置在 `git pull` 后直接生效:Ghostty 按 `⌘⇧,` 重载,tmux 按 `Ctrl-a` 再按 `r` 重载,Neovim 重启即可。
+用软链接应用的配置在 `git pull` 后直接生效:tmux 按 `Ctrl-a` 再按 `r` 重载,Neovim 重启即可。Ghostty 需要先执行 `cp ghostty/config.ghostty ~/.config/ghostty/config.ghostty`,再按 `⌘⇧,` 重载。
