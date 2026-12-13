@@ -1,9 +1,10 @@
 # customization_config
 
-个人开发环境配置:tmux、Neovim、Vim。
+个人开发环境配置:Ghostty、tmux、Neovim、Vim。
 
 | 路径 | 内容 | 应用到本地的位置 |
 |---|---|---|
+| `ghostty/config.ghostty` | Ghostty 终端配置(macOS) | `~/.config/ghostty/config.ghostty` |
 | `tmux/tmux.conf` | tmux 配置 | `~/.tmux.conf` |
 | `nvim-for-macmini/` | Neovim 配置(基于 LazyVim) | `~/.config/nvim` |
 | `config_of_vim` | 旧的 Vim 配置 | `~/.vimrc` |
@@ -57,6 +58,41 @@ cd ~/customization_config
 ```
 
 下面的命令都假设当前目录是仓库根目录。配置用软链接的方式应用,这样本地改动直接落在仓库里,`git pull` 之后也立即生效。
+
+## Ghostty
+
+### 安装
+
+```bash
+brew install --cask ghostty
+```
+
+### 应用配置
+
+```bash
+mkdir -p ~/.config/ghostty
+[ -e ~/.config/ghostty/config.ghostty ] && mv ~/.config/ghostty/config.ghostty ~/.config/ghostty/config.ghostty.bak
+ln -s "$PWD/ghostty/config.ghostty" ~/.config/ghostty/config.ghostty
+```
+
+在 Ghostty 里按 `⌘⇧,` 重载配置。
+
+### 配置内容
+
+- 主题:Catppuccin Latte(浅色,和 Neovim 保持一致),字号 16,行高加 10%
+- 窗口:内边距 12×10,标签页式标题栏,重启后恢复窗口,关闭时不确认
+- 光标:闪烁的方块,关掉 shell 集成对光标形状的修改
+- Option 键当作 Alt,选中即复制,打字时隐藏鼠标
+- 全局快捷键 ``Ctrl+` `` 在任意应用中呼出下拉终端(需要在系统设置里给 Ghostty 辅助功能权限)
+
+### 快捷键
+
+| 按键 | 作用 |
+|---|---|
+| `⌘D` | 向右分屏 |
+| `⌘⇧D` | 向下分屏 |
+| `⌘⌥←` `→` `↑` `↓` | 切换分屏 |
+| ``Ctrl+` `` | 全局下拉终端 |
 
 ## tmux
 
@@ -188,4 +224,4 @@ cd ~/customization_config
 git pull
 ```
 
-用软链接应用的配置在 `git pull` 后直接生效:tmux 按 `Ctrl-a` 再按 `r` 重载,Neovim 重启即可。
+用软链接应用的配置在 `git pull` 后直接生效:Ghostty 按 `⌘⇧,` 重载,tmux 按 `Ctrl-a` 再按 `r` 重载,Neovim 重启即可。
