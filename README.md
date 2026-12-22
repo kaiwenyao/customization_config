@@ -1,6 +1,6 @@
 # customization_config
 
-个人开发环境配置:Ghostty、tmux、Neovim、Vim。
+个人开发环境配置:Ghostty、tmux、Zsh、Neovim、Vim。
 
 | 路径 | 内容 | 应用到本地的位置 |
 |---|---|---|
@@ -8,7 +8,53 @@
 | `tmux/tmux.conf` | tmux 配置 | `~/.tmux.conf` |
 | `nvim-for-macmini/` | Neovim 配置(基于 LazyVim) | `~/.config/nvim` |
 | `config_of_vim` | 旧的 Vim 配置 | `~/.vimrc` |
-| `install.sh` | Debian / Ubuntu 一键安装脚本 | — |
+| `zsh/zshrc` | 远程 Linux 机器的 Zsh 配置 | `~/.zshrc` |
+| `ghostty/xterm-ghostty.terminfo` | 让远程 Linux 认识 Ghostty 终端 | 系统 terminfo 目录 |
+| `init-server.sh` | Debian / Ubuntu 远程机器初始化脚本 | — |
+| `install.sh` | Debian / Ubuntu 开发环境(Neovim)安装脚本 | — |
+
+## 远程机器初始化(Debian / Ubuntu)
+
+拿到一台新机器后,在远程机器上执行(root 或带 sudo 的普通用户均可,不要在前面加 `sudo`):
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/kaiwenyao/customization_config/master/init-server.sh)
+```
+
+提示没有 `curl` 时,先用 root 或 sudo 执行 `apt-get update && apt-get install -y curl ca-certificates`。
+
+### 功能
+
+- **Zsh**:安装 Oh My Zsh、自动建议和语法高亮,设为登录 Shell;提示符带 `用户@主机名`,避免把远程当成本地
+- **tmux**:安装并应用本仓库的配置,断线后可以恢复现场
+- **Ghostty 兼容**:安装 `xterm-ghostty` 的 terminfo,避免退格错乱、`clear` 报错
+- **小工具**:fzf、ripgrep、bat、btop、ncdu、jq
+- **自动安全更新**:开启 unattended-upgrades,不会自动重启机器
+
+已有的配置会改名为 `<原路径>.bak.<时间戳>`,不会被删除。脚本可以重复执行,仓库更新后重新执行即可同步。
+
+### 参数
+
+参数加在命令末尾,可以组合使用,比如初始化一台 K8s 节点并禁用密码登录:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/kaiwenyao/customization_config/master/init-server.sh) --minimal --harden-ssh
+```
+
+| 参数 | 作用 |
+|---|---|
+| `--minimal` | 只装 tmux、Ghostty 兼容和自动安全更新,适合 K8s 节点 |
+| `--harden-ssh` | 禁用 SSH 密码登录。普通用户执行时还会禁止 root 登录,root 执行时 root 只能用密钥登录。没有配置公钥时会拒绝执行 |
+
+### 使用后
+
+重新登录即可进入 Zsh。执行 `tmux new -A -s main` 进入 tmux,断线重连后用同一条命令恢复。
+
+使用 `--harden-ssh` 后,先别关当前窗口,另开一个窗口确认能登录。脚本不配置防火墙,因为需要放行的端口取决于机器用途。
+
+某台机器独有的配置写到 `~/.zshrc.local`。需要 Neovim 开发环境时,再执行下面的 `install.sh`。
+
+改动脚本后在容器里验证:`tests/docker-init-test.sh ubuntu:24.04`
 
 ## Linux 一键安装(Debian / Ubuntu)
 
