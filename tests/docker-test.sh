@@ -11,7 +11,7 @@ set -euo pipefail
 
 readonly DEFAULT_IMAGE="ubuntu:24.04"
 readonly SRC_MOUNT="/src"
-readonly NVIM_MIN_VERSION="0.11.2"
+readonly NVIM_MIN_VERSION="0.12.0"
 readonly LOCK_FILE="nvim-for-macmini/lazy-lock.json"
 FAILURES=0
 

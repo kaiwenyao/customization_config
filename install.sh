@@ -15,7 +15,7 @@ readonly TMUX_CONFIG_DEST="$HOME/.tmux.conf"
 readonly NVIM_LAZY_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy" # lazy.nvim 存放插件的目录
 readonly TMUX_CONFIG_PATH="tmux/tmux.conf"
 
-readonly NVIM_MIN_VERSION="0.11.2" # LazyVim 15.x 的最低要求
+readonly NVIM_MIN_VERSION="0.12.0" # 锁定的 nvim-treesitter(main 分支)的最低要求
 readonly TMUX_MIN_VERSION="3.2"    # terminal-features / copy-command 需要
 readonly NODE_MIN_MAJOR=18
 readonly NODE_CHANNEL="latest-v22.x"
@@ -253,7 +253,7 @@ install_neovim() {
     return 0
   fi
 
-  log "安装 Neovim 官方最新版到 $OPT_DIR/nvim(apt 里的版本低于 LazyVim 要求的 $NVIM_MIN_VERSION)"
+  log "安装 Neovim 官方最新版到 $OPT_DIR/nvim(现有版本低于插件要求的 $NVIM_MIN_VERSION)"
   local tarball="nvim-linux-${ARCH}.tar.gz"
   download "$NVIM_RELEASE_URL/$tarball" "$TMP_DIR/$tarball"
 
