@@ -1,0 +1,9 @@
+catppuccin.catppuccin-vsc
+catppuccin.catppuccin-vsc-icons
+charliermarsh.ruff
+esbenp.prettier-vscode
+redhat.java
+shopify.ruby-lsp
+usernamehw.errorlens
+vue.volar
+xaver.clang-format
