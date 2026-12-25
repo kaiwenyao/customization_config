@@ -1,6 +1,6 @@
 # customization_config
 
-个人开发环境配置:Ghostty、tmux、Zsh、Neovim、Vim。
+个人开发环境配置:Ghostty、tmux、Zsh、Neovim、Vim、VS Code。
 
 | 路径 | 内容 | 应用到本地的位置 |
 |---|---|---|
@@ -8,6 +8,7 @@
 | `tmux/tmux.conf` | tmux 配置 | `~/.tmux.conf` |
 | `nvim-for-macmini/` | Neovim 配置(基于 LazyVim) | `~/.config/nvim` |
 | `config_of_vim` | 旧的 Vim 配置 | `~/.vimrc` |
+| `vscode/` | VS Code 的跨平台配置(主题、字体、高亮、格式化、代码片段) | VS Code 用户配置目录,见 [VS Code](#vs-code) |
 | `zsh/zshrc` | 远程 Linux 机器的 Zsh 配置 | `~/.zshrc` |
 | `ghostty/xterm-ghostty.terminfo` | 让远程 Linux 认识 Ghostty 终端 | 系统 terminfo 目录 |
 | `init-server.sh` | Debian / Ubuntu 远程机器初始化脚本 | — |
@@ -263,6 +264,46 @@ git push
 [ -e ~/.vimrc ] && mv ~/.vimrc ~/.vimrc.bak
 cp config_of_vim ~/.vimrc
 ```
+
+## VS Code
+
+只收录 macOS、Linux、Windows 通用的配置,不是完整的 `settings.json` 备份。
+
+| 系统 | 用户配置目录 |
+|---|---|
+| macOS | `~/Library/Application Support/Code/User` |
+| Linux | `~/.config/Code/User` |
+| Windows | `%APPDATA%\Code\User` |
+
+### 应用配置
+
+先安装 [JetBrains Mono](https://www.jetbrains.com/lp/mono/) 字体(没装时会依次回退到 Consolas、Courier New),再安装主题和格式化扩展:
+
+```bash
+while read -r ext; do code --install-extension "$ext" </dev/null; done < vscode/extensions.txt
+```
+
+新机器上直接复制(macOS 示例,其他系统换掉目录):
+
+```bash
+CODE_USER="$HOME/Library/Application Support/Code/User"
+mkdir -p "$CODE_USER/snippets"
+[ -e "$CODE_USER/settings.json" ] && mv "$CODE_USER/settings.json" "$CODE_USER/settings.json.bak"
+cp vscode/settings.json "$CODE_USER/settings.json"
+cp vscode/snippets/*.json "$CODE_USER/snippets/"
+```
+
+已经有自己配置的机器,把 `vscode/settings.json` 里需要的项手动合并进去,不要整份覆盖。同名的代码片段文件会被覆盖。
+
+### 配置内容
+
+- 主题和图标:Catppuccin Latte,和 Ghostty、Neovim 保持一致
+- 字体:JetBrains Mono,字号 16(编辑器、终端、Markdown 预览等),关闭连字
+- 高亮:注释改为绿色 `#61AC5A`,显示边界空白字符
+- 各语言的缩进和默认格式化工具
+- 代码片段:HTML(`htmlbase`)、Java(`souf`)、Vue(`vue1`)
+
+本机路径、Cookie 和令牌不要提交,这个仓库是公开的。改了本地配置后,只把通用的项手动挑进 `vscode/settings.json`,不要整份复制。
 
 ## 同步更新
 
