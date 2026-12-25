@@ -1,0 +1,11 @@
+npm:@agegr/pi-ask-user
+npm:@agegr/pi-tic-tac-toe
+npm:@agegr/pi-buddy
+npm:pi-context-view
+npm:@quintinshaw/pi-dynamic-workflows
+npm:pi-web-access
+npm:pi-subagents
+npm:pi-goal-x
+https://github.com/ayghri/i-have-adhd
+npm:@plannotator/pi-extension
+npm:@dietrichgebert/ponytail

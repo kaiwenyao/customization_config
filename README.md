@@ -1,6 +1,6 @@
 # customization_config
 
-个人开发环境配置:Ghostty、tmux、Zsh、Neovim、Vim、VS Code。
+个人开发环境配置:Ghostty、tmux、Zsh、Neovim、Vim、VS Code、pi。
 
 | 路径 | 内容 | 应用到本地的位置 |
 |---|---|---|
@@ -9,6 +9,7 @@
 | `nvim-for-macmini/` | Neovim 配置(基于 LazyVim) | `~/.config/nvim` |
 | `config_of_vim` | 旧的 Vim 配置 | `~/.vimrc` |
 | `vscode/` | VS Code 的跨平台配置(主题、字体、高亮、格式化、代码片段) | VS Code 用户配置目录,见 [VS Code](#vs-code) |
+| `pi/packages.txt` | pi coding agent 的插件清单 | 用 `pi install` 安装,见 [pi](#pi) |
 | `zsh/zshrc` | 远程 Linux 机器的 Zsh 配置 | `~/.zshrc` |
 | `ghostty/xterm-ghostty.terminfo` | 让远程 Linux 认识 Ghostty 终端 | 系统 terminfo 目录 |
 | `init-server.sh` | Debian / Ubuntu 远程机器初始化脚本 | — |
@@ -304,6 +305,44 @@ cp vscode/snippets/*.json "$CODE_USER/snippets/"
 - 代码片段:HTML(`htmlbase`)、Java(`souf`)、Vue(`vue1`)
 
 本机路径、Cookie 和令牌不要提交,这个仓库是公开的。改了本地配置后,只把通用的项手动挑进 `vscode/settings.json`,不要整份复制。
+
+## pi
+
+`pi/packages.txt` 是 pi coding agent 的用户级插件清单,每行一个来源,不锁定版本。
+
+### 安装插件
+
+先装好 pi,再执行:
+
+```bash
+while read -r pkg; do pi install "$pkg" </dev/null; done < pi/packages.txt
+```
+
+### 插件列表
+
+| 插件 | 作用 |
+|---|---|
+| `@agegr/pi-ask-user` | 让模型用选择题向你提问 |
+| `@agegr/pi-tic-tac-toe` | 和 agent 下井字棋 |
+| `@agegr/pi-buddy` | Pi Web 里跟随 agent 活动的小伙伴 |
+| `pi-context-view` | 查看上下文占用,以及系统提示词、工具定义等隐藏内容 |
+| `@quintinshaw/pi-dynamic-workflows` | 动态工作流,把任务分发给大量子 agent |
+| `pi-web-access` | 网页搜索、抓取 URL、PDF 提取、视频理解 |
+| `pi-subagents` | 子 agent 委派和多 agent 工作流 |
+| `pi-goal-x` | `/goal` 目标规划和进度跟踪 |
+| `ayghri/i-have-adhd` | 让输出更适合 ADHD 读者:先说下一步、步骤编号、少跑题 |
+| `@plannotator/pi-extension` | 交互式批注计划、消息和代码审查 |
+| `@dietrichgebert/ponytail` | “懒惰的资深工程师”模式,尽量少写代码 |
+
+### 更新清单
+
+本地增删插件后,重新导出(需要 `jq`):
+
+```bash
+jq -r '.packages[] | if type == "string" then . else .source end' ~/.pi/agent/settings.json > pi/packages.txt
+```
+
+只导出插件清单,不要提交 `~/.pi/agent` 下的 `auth.json`、`models.json`、`web-push.json` 和会话记录,里面可能有密钥和隐私内容。
 
 ## 同步更新
 
